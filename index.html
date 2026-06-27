@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build the Algorithm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A1628;
+    --panel:#102038;
+    --panel-alt:#16284A;
+    --border:#2C4470;
+    --text:#EDE6D6;
+    --text-dim:#8FA3C4;
+    --accent:#C9A227;
+    --accent-bright:#E8C468;
+    --accent-text:#0A1628;
+    --success:#3FCB8C;
+    --danger:#C75450;
+    --cat-action:#5C7DA6;
+    --cat-loop:#A8434A;
+    --cat-logic:#D4AF37;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Source Sans 3', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3, .display{ font-family:'Oswald', 'Arial Narrow', sans-serif; font-weight:700; letter-spacing:.01em; }
+  button{ font-family:inherit; cursor:pointer; }
+  input[type=number]{ font-family:inherit; }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:20px 18px 48px; }
+
+  header.top{ display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+  header.top h1{ font-size:22px; margin:0; letter-spacing:.2px; }
+  header.top .sub{ color:var(--text-dim); font-size:13px; }
+
+  .mission-timer{
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:var(--panel); border:1px solid var(--accent); border-radius:8px;
+    padding:6px 16px; flex:none;
+  }
+  .mission-timer .timer-label{
+    font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:var(--text-dim);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .mission-timer .timer-value{
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:20px; color:var(--accent-bright);
+    letter-spacing:.04em;
+  }
+  .mission-timer.low{ border-color:var(--danger); animation:timerPulse 1s infinite; }
+  .mission-timer.low .timer-value{ color:var(--danger); }
+  @keyframes timerPulse{
+    0%, 100%{ box-shadow:0 0 0 0 rgba(199,84,80,.5); }
+    50%{ box-shadow:0 0 0 4px rgba(199,84,80,.15); }
+  }
+
+  .levelbar{ display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
+  .levelbtn{
+    background:var(--panel); border:1px solid var(--border); color:var(--text-dim);
+    border-radius:999px; padding:8px 16px 8px 12px; font-size:13px; display:flex; align-items:center; gap:8px;
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .levelbtn .num{
+    width:20px; height:20px; border-radius:50%; background:var(--panel-alt); display:flex; align-items:center;
+    justify-content:center; font-size:11px; color:var(--text-dim); flex:none;
+  }
+  .levelbtn.active{ border-color:var(--accent); color:var(--text); }
+  .levelbtn.active .num{ background:var(--accent); color:var(--accent-text); }
+  .levelbtn.done .num{ background:var(--success); color:#0d2a20; }
+  .levelbtn.done{ color:var(--text); }
+  .levelbtn:hover{ color:var(--text); }
+  .levelbtn .check{ display:none; }
+  .levelbtn.done .check{ display:inline; }
+
+  .level-intro{ margin-bottom:16px; }
+  .level-intro .kicker{ color:var(--accent-bright); font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:4px; }
+  .level-intro h2{ font-size:20px; margin:0 0 6px; }
+  .level-intro p{ color:var(--text-dim); font-size:13.5px; margin:0; max-width:760px; line-height:1.5; }
+
+  .board{ display:grid; grid-template-columns:230px 1fr 290px; gap:14px; }
+  @media (max-width:920px){ .board{ grid-template-columns:1fr; } }
+
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
+  .panel h3{ font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--text-dim); margin:0 0 10px; font-family:'IBM Plex Mono'; font-weight:600;}
+
+  /* ---- Blocks ---- */
+  .palette-list{ display:flex; flex-direction:column; gap:8px; }
+  .block{
+    position:relative;
+    border-radius:8px;
+    padding:9px 10px 9px 12px;
+    font-size:12.5px;
+    font-family:'IBM Plex Mono', ui-monospace, monospace;
+    color:#0d0f14;
+    display:flex; align-items:center; gap:8px;
+    user-select:none;
+    box-shadow:0 1px 0 rgba(0,0,0,.25);
+    cursor:grab;
+    line-height:1.3;
+  }
+  .block::before{
+    content:""; position:absolute; left:14px; top:-5px; width:14px; height:6px; background:inherit;
+    border-radius:3px 3px 0 0;
+  }
+  .cat-action{ background:var(--cat-action); }
+  .cat-loop{ background:var(--cat-loop); }
+  .cat-logic{ background:var(--cat-logic); }
+  .palette-list .block{ cursor:grab; }
+  .block-num{
+    width:34px; padding:2px 4px; border-radius:5px; border:none; background:rgba(255,255,255,.55);
+    font-size:12px; text-align:center; font-family:'IBM Plex Mono'; font-weight:600;
+  }
+  .block-remove{
+    margin-left:auto; background:rgba(0,0,0,.18); border:none; color:#0d0f14; width:18px; height:18px;
+    border-radius:50%; font-size:11px; line-height:1; flex:none; opacity:.7;
+  }
+  .block-remove:hover{ opacity:1; background:rgba(0,0,0,.32); }
+
+  .seq{
+    min-height:46px;
+    border-radius:8px;
+    padding:6px;
+    display:flex; flex-direction:column; gap:6px;
+    border:1.5px dashed transparent;
+  }
+  .seq.dragover{ border-color:var(--accent-bright); background:rgba(140,31,53,.10); }
+  .seq.root-seq{ min-height:160px; }
+  .seq.empty-hint::before{
+    content:"Drag blocks here"; color:var(--text-dim); font-size:12px; padding:8px 4px; display:block;
+  }
+
+  .block-wrapper{ position:relative; }
+  .block-wrapper.dragging{ opacity:.35; }
+  .slot{
+    margin:4px 0 0 18px;
+    padding:6px 6px 6px 10px;
+    border-left:2px solid rgba(255,255,255,.25);
+    border-radius:0 0 0 6px;
+    min-height:30px;
+  }
+  .drop-ghost{ height:8px; border-radius:4px; background:var(--accent-bright); opacity:.65; margin:-1px 0; }
+
+  .workspace-actions{ display:flex; gap:8px; margin-top:12px; }
+  .btn{
+    border:none; border-radius:8px; padding:9px 16px; font-size:13px; font-weight:600; color:var(--accent-text);
+    background:var(--accent);
+  }
+  .btn.secondary{ background:transparent; color:var(--text-dim); border:1px solid var(--border); }
+  .btn.secondary:hover{ color:var(--text); border-color:var(--text-dim); }
+  .btn:disabled{ opacity:.5; cursor:default; }
+
+  .workspace-panel.success{ border-color:var(--success); box-shadow:0 0 0 1px var(--success), 0 0 24px -6px var(--success); transition:box-shadow .3s, border-color .3s; }
+  .workspace-panel.fail{ animation:shake .3s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-4px);} 75%{transform:translateX(4px);} }
+
+  .status-msg{ margin-top:10px; font-size:12.5px; min-height:18px; }
+  .status-msg.ok{ color:var(--success); }
+  .status-msg.bad{ color:var(--danger); }
+  .status-msg.info{ color:var(--text-dim); }
+
+  .block-limit{ font-size:11.5px; color:var(--text-dim); font-family:'IBM Plex Mono', monospace; margin-bottom:6px; display:none; }
+  .block-limit.limit-reached{ color:var(--danger); }
+
+  /* ---- Stage ---- */
+  .stage{ display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:230px; }
+
+  /* maze */
+  .maze-grid{ display:grid; grid-template-columns:repeat(5,38px); grid-template-rows:repeat(5,38px); gap:3px; }
+  .maze-cell{ background:#0C1322; border-radius:4px; position:relative; }
+  .maze-cell.open{ background:#243355; }
+  .maze-cell.goal::after{ content:"\2693"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .maze-robot{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:18px; transition:transform .35s; }
+
+  /* tictactoe */
+  .ttt-grid{ display:grid; grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,54px); gap:5px; }
+  .ttt-cell{ background:#243355; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; }
+  .ttt-cell.x{ color:var(--cat-action); }
+  .ttt-cell.o{ color:var(--accent-bright); }
+
+  /* search */
+  .search-row{ display:flex; gap:5px; }
+  .search-tile{ width:34px; height:34px; border-radius:6px; background:#243355; display:flex; align-items:center; justify-content:center; font-size:12px; position:relative; }
+  .search-tile .ptr{ position:absolute; bottom:-18px; font-size:9px; color:var(--accent-bright); white-space:nowrap; }
+  .search-tile.mid{ background:var(--cat-logic); color:#1a1208; }
+  .search-tile.lo, .search-tile.hi{ outline:2px solid rgba(255,255,255,.25); outline-offset:1px; }
+  .search-tile.found{ background:var(--success); color:#0d2a20; }
+  .search-target{ margin-bottom:14px; font-size:13px; color:var(--text-dim); }
+  .search-target b{ color:var(--text); }
+
+  /* ---- Special stage (sudoku / research / morse / cipher / maths) ---- */
+  .special-stage{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:18px; }
+
+  .sudoku-wrap{ display:flex; flex-direction:column; align-items:center; gap:16px; }
+  .sudoku-grid{
+    display:grid; grid-template-columns:repeat(9, 34px); grid-template-rows:repeat(9, 34px);
+    gap:2px; background:var(--border); border:3px solid var(--accent); border-radius:4px; padding:3px;
+  }
+  .sudoku-cell{
+    background:var(--panel-alt); display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-size:16px; font-weight:600; color:var(--text);
+  }
+  .sudoku-cell input{
+    width:100%; height:100%; border:none; background:transparent; color:var(--text);
+    text-align:center; font-size:16px; font-family:'IBM Plex Mono', monospace; font-weight:600;
+  }
+  .sudoku-cell.given{ background:var(--bg); color:var(--accent-bright); }
+  .sudoku-cell.box-right{ border-right:2px solid var(--accent); }
+  .sudoku-cell.box-bottom{ border-bottom:2px solid var(--accent); }
+  .sudoku-cell.err{ background:rgba(199,84,80,.45); }
+  .sudoku-cell.correct{ background:rgba(63,203,140,.30); box-shadow:inset 0 0 0 2px var(--success); }
+  .sudoku-cell.correct input{ color:var(--success); }
+
+  .research-wrap{ display:flex; flex-direction:column; gap:14px; max-width:720px; margin:0 auto; }
+  .research-list{ display:flex; flex-direction:column; gap:10px; }
+  .research-row{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--panel-alt);
+    border:1px solid var(--border); border-radius:8px; padding:10px 14px; transition:border-color .2s;
+  }
+  .research-row.correct{ border-color:var(--success); }
+  .research-num{
+    width:26px; height:26px; border-radius:50%; background:var(--bg); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text-dim); flex:none;
+  }
+  .research-info{ flex:1; min-width:200px; }
+  .research-name{ font-weight:600; font-size:14px; }
+  .research-hint{ font-size:12px; color:var(--text-dim); margin-top:2px; }
+  .research-input-wrap{ display:flex; align-items:center; gap:8px; flex:none; margin-left:auto; }
+  .research-input{
+    background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px;
+    padding:7px 10px; font-size:13px; width:150px;
+  }
+  .research-row.correct .research-input{ border-color:var(--success); }
+  .research-letter{
+    width:30px; height:30px; border-radius:6px; background:var(--panel); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono', monospace;
+    font-weight:700; color:var(--text-dim); flex:none;
+  }
+  .research-letter.found{ background:var(--accent); color:var(--accent-text); border-color:var(--accent); }
+
+  .codeword-row{ display:flex; align-items:center; gap:12px; margin-top:6px; flex-wrap:wrap; }
+  .codeword-label{ font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:var(--text-dim); font-family:'IBM Plex Mono', monospace; }
+  .codeword-tiles{ display:flex; gap:6px; }
+  .code-tile{
+    width:32px; height:36px; border-radius:6px; background:var(--panel-alt); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono', monospace;
+    font-weight:700; font-size:16px; color:var(--text-dim);
+  }
+  .code-tile.found{ background:var(--accent); color:var(--accent-text); border-color:var(--accent); }
+
+  .morse-table{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(70px,1fr)); gap:6px;
+    background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:6px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+  }
+  .morse-table div{ display:flex; gap:6px; color:var(--text-dim); }
+  .morse-table b{ color:var(--accent-bright); }
+  .morse-code{
+    font-family:'IBM Plex Mono', monospace; font-size:16px; letter-spacing:.12em; color:var(--accent-bright);
+    background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:8px 12px; flex:1; min-width:200px;
+  }
+
+  .cipher-wrap{ display:flex; flex-direction:column; gap:14px; max-width:640px; margin:0 auto; align-items:center; }
+  .cipher-text{
+    font-family:'IBM Plex Mono', monospace; font-size:18px; letter-spacing:.06em; color:var(--accent-bright);
+    background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; padding:16px 20px; text-align:center;
+  }
+  .cipher-input{
+    background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px;
+    padding:9px 12px; font-size:14px; width:100%; max-width:420px; text-align:center;
+  }
+  .cipher-actions{ display:flex; gap:8px; }
+  .cipher-hint{ font-size:12.5px; color:var(--text-dim); }
+
+  .maths-wrap{ display:flex; flex-direction:column; gap:14px; max-width:760px; margin:0 auto; }
+  .maths-row{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--panel-alt);
+    border:1px solid var(--border); border-radius:8px; padding:10px 14px; transition:border-color .2s;
+  }
+  .maths-row.correct{ border-color:var(--success); }
+  .maths-q{ flex:1; min-width:240px; font-size:13.5px; }
+  .maths-input{
+    background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px;
+    padding:7px 10px; font-size:13px; width:110px; text-align:center; margin-left:auto;
+  }
+  .maths-row.correct .maths-input{ border-color:var(--success); color:var(--success); box-shadow:0 0 8px var(--success); }
+
+  .stow-wrap{ display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-start; }
+  .stow-board-col{ display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .stow-board{
+    display:grid; grid-template-columns:repeat(6, 46px); grid-template-rows:repeat(6, 46px); gap:3px;
+    background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; padding:10px;
+  }
+  .stow-cell{
+    width:46px; height:46px; border-radius:4px; background:var(--bg); border:1px solid var(--border);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    font-size:10.5px; font-weight:600; color:var(--accent-text);
+  }
+  .stow-cell:hover{ border-color:var(--accent); }
+  .stow-cell.blocker{
+    background:repeating-linear-gradient(45deg, var(--border), var(--border) 4px, var(--panel) 4px, var(--panel) 8px);
+    cursor:default;
+  }
+  .stow-tray{ display:flex; flex-direction:column; gap:8px; min-width:230px; }
+  .stow-piece{
+    display:flex; align-items:center; gap:10px; background:var(--panel-alt); border:1px solid var(--border);
+    border-radius:8px; padding:8px 10px; cursor:pointer; transition:border-color .15s;
+  }
+  .stow-piece:hover{ border-color:var(--accent); }
+  .stow-piece.selected{ border-color:var(--accent-bright); box-shadow:0 0 0 1px var(--accent-bright); }
+  .stow-piece.placed{ opacity:.4; }
+  .stow-piece-name{ font-size:12.5px; flex:1; }
+  .stow-piece-preview{ display:grid; gap:2px; flex:none; }
+  .stow-piece-preview div{ width:13px; height:13px; border-radius:2px; background:transparent; }
+  .stow-controls{ display:flex; gap:8px; flex-wrap:wrap; }
+  .stow-hint{ font-size:12.5px; color:var(--text-dim); max-width:230px; }
+
+  .timeline-wrap{ display:flex; flex-direction:column; gap:10px; max-width:680px; margin:0 auto; }
+  .timeline-row{
+    display:flex; align-items:center; gap:12px; background:var(--panel-alt); border:1px solid var(--border);
+    border-radius:8px; padding:10px 14px;
+  }
+  .timeline-row.correct{ border-color:var(--success); }
+  .timeline-rank{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--text-dim); width:20px; text-align:center; flex:none;
+  }
+  .timeline-name{ flex:1; font-size:13.5px; }
+  .timeline-moves{ display:flex; gap:6px; flex:none; }
+  .timeline-moves button{
+    background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px;
+    width:28px; height:28px; font-size:13px; cursor:pointer;
+  }
+  .timeline-moves button:hover{ border-color:var(--accent); }
+  .timeline-moves button:disabled{ opacity:.3; cursor:default; }
+
+  footer{ text-align:center; color:var(--text-dim); font-size:11px; margin-top:30px; }
+
+  /* ---- Splash screen ---- */
+  .app-content{ display:none; }
+  .splash{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(201,162,39,.16), transparent 60%),
+      radial-gradient(ellipse at 50% 100%, rgba(92,125,166,.10), transparent 55%),
+      var(--bg);
+    padding:32px; z-index:10;
+  }
+  .splash-inner{ max-width:560px; text-align:center; }
+  .splash-rule{
+    width:64px; height:2px; margin:0 auto 18px; background:var(--cat-logic);
+    box-shadow:0 0 0 1px var(--accent) inset;
+  }
+  .splash-inner .splash-rule:last-child{ margin:26px auto 0; }
+  .splash-badge{
+    width:64px; height:64px; margin:0 auto 14px; border-radius:50%;
+    border:2px solid var(--accent); display:flex; align-items:center; justify-content:center;
+    font-size:28px; color:var(--accent-bright); background:rgba(201,162,39,.08);
+  }
+  .splash-kicker{
+    color:var(--accent-bright); font-family:'IBM Plex Mono', monospace; font-size:12px;
+    letter-spacing:.2em; text-transform:uppercase; margin-bottom:10px;
+  }
+  .splash-title{ font-size:36px; line-height:1.25; margin:0 0 16px; text-transform:uppercase; letter-spacing:.02em; }
+  .splash-sub{ color:var(--text-dim); font-size:14.5px; line-height:1.6; max-width:440px; margin:0 auto 28px; }
+  .splash-btn{ font-size:15px; padding:13px 30px; }
+  @media (max-width:560px){ .splash-title{ font-size:28px; } }
+
+  /* ---- Confetti ---- */
+  .confetti-layer{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:90; }
+  .confetti-piece{
+    position:absolute; top:-16px; border-radius:2px;
+    animation-name:confetti-fall; animation-timing-function:ease-in; animation-fill-mode:forwards;
+  }
+  @keyframes confetti-fall{
+    0%{ transform:translate(0,-20px) rotate(0deg); opacity:1; }
+    100%{ transform:translate(var(--drift,0px), 105vh) rotate(600deg); opacity:.9; }
+  }
+
+  /* ---- Success popup ---- */
+  .popup-overlay{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(8,12,22,.62); z-index:120; padding:20px;
+    opacity:0; visibility:hidden; transition:opacity .2s ease;
+  }
+  .popup-overlay.show{ opacity:1; visibility:visible; }
+  .popup-card{
+    position:relative; background:var(--panel); border:1px solid var(--border); border-radius:14px;
+    padding:36px 30px 28px; max-width:380px; text-align:center;
+    box-shadow:0 18px 50px -10px rgba(0,0,0,.55), 0 0 0 1px var(--cat-logic);
+    transform:scale(.92); transition:transform .25s ease;
+  }
+  .popup-overlay.show .popup-card{ transform:scale(1); }
+  .popup-close{
+    position:absolute; top:10px; right:12px; background:none; border:none; color:var(--text-dim);
+    font-size:20px; line-height:1; cursor:pointer; padding:4px;
+  }
+  .popup-close:hover{ color:var(--text); }
+  .popup-icon{ font-size:28px; color:var(--cat-logic); margin-bottom:8px; }
+  .popup-msg{ font-size:16px; line-height:1.55; margin:6px 0 24px; color:var(--text); font-family:'Oswald', 'Arial Narrow', sans-serif; }
+  .popup-btn{ font-size:14px; padding:11px 24px; }
+
+</style>
+</head>
+<body>
+<div class="splash" id="splash">
+  <div class="splash-inner">
+    <div class="splash-rule"></div>
+    <div class="splash-badge">&#9875;</div>
+    <div class="splash-kicker">Dean Close Combined Cadet Force</div>
+    <h1 class="display splash-title">Dean Close<br>Activity Day</h1>
+    <p class="splash-sub">Complete the military missions ahead by solving problems and cracking codes to achieve victory for your house.</p>
+    <button class="btn splash-btn" id="splashBtn">Report for Duty</button>
+    <div class="splash-rule"></div>
+  </div>
+</div>
+
+<div class="app-content" id="appContent">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 class="display">Build the Algorithm</h1>
+      <div class="sub">Assemble your orders to complete each mission. The console glows green when your plan succeeds.</div>
+    </div>
+    <div class="mission-timer" id="missionTimer" style="display:none;">
+      <div class="timer-label">Mission Clock</div>
+      <div class="timer-value" id="timerValue">20:00</div>
+    </div>
+  </header>
+
+  <div class="levelbar" id="levelbar"></div>
+
+  <div class="level-intro" id="levelIntro"></div>
+
+  <div class="board" id="board">
+    <div class="panel" id="palettePanel">
+      <h3>Blocks</h3>
+      <div class="palette-list" id="paletteList"></div>
+    </div>
+
+    <div class="panel workspace-panel" id="workspacePanel">
+      <h3>Your program</h3>
+      <div class="block-limit" id="blockLimit"></div>
+      <div class="seq root-seq" id="rootSeq"></div>
+      <div class="workspace-actions">
+        <button class="btn" id="runBtn">Run</button>
+        <button class="btn secondary" id="resetBtn">Reset</button>
+      </div>
+      <div class="status-msg info" id="statusMsg"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Stage</h3>
+      <div class="stage" id="stage"></div>
+    </div>
+  </div>
+
+  <div class="special-stage" id="specialStage" style="display:none;"></div>
+
+  <footer>Built for classroom use &middot; works best on a laptop or Chromebook</footer>
+</div>
+</div>
+
+<div class="confetti-layer" id="confettiLayer"></div>
+
+<div class="popup-overlay" id="successPopup">
+  <div class="popup-card">
+    <button class="popup-close" id="popupClose" aria-label="Close">&times;</button>
+    <div class="popup-icon">&#9733;</div>
+    <p class="popup-msg" id="popupMsg">Mission complete. You earned a point for your house!</p>
+    <button class="btn popup-btn" id="popupNextBtn">Proceed to next mission</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   GENERIC BLOCK ENGINE
+
+
+   ===================================================================== */
+let uidCounter = 0;
+function newBlock(type, defs, overrides){
+  const def = defs[type];
+  const b = { uid: 'b'+(uidCounter++), type };
+  if (def.hasCount) b.count = overrides && overrides.count !== undefined ? overrides.count : def.countDefault;
+  if (def.container) b.children = [];
+  return b;
+}
+function cloneForExec(seq){
+  return seq.map(b => {
+    const c = { type: b.type };
+    if (b.count !== undefined) c.count = b.count;
+    if (b.children) c.children = cloneForExec(b.children);
+    return c;
+  });
+}
+function findParentSeq(root, uid){
+  if (root.some(b => b.uid === uid)) return root;
+  for (const b of root){
+    if (b.children){
+      const found = findParentSeq(b.children, uid);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+function removeByUid(root, uid){
+  const parent = findParentSeq(root, uid);
+  if (!parent) return null;
+  const idx = parent.findIndex(b => b.uid === uid);
+  return parent.splice(idx, 1)[0];
+}
+function isDescendant(block, uid){
+  if (!block.children) return false;
+  for (const c of block.children){
+    if (c.uid === uid || isDescendant(c, uid)) return true;
+  }
+  return false;
+}
+function findByUid(root, uid){
+  for (const b of root){
+    if (b.uid === uid) return b;
+    if (b.children){ const f = findByUid(b.children, uid); if (f) return f; }
+  }
+  return null;
+}
+
+/* Drag state (kept in JS, not relying on dataTransfer reads during dragover) */
+let currentDrag = null; // { source:'palette', defType } or { source:'workspace', uid }
+
+function makeWorkspaceEngine(defs, rootSeqEl, paletteListEl, onChange, maxBlocks){
+  let model = [];
+
+  function countAll(seq){
+    let n = 0;
+    for (const b of (seq || model)){
+      n++;
+      if (b.children) n += countAll(b.children);
+    }
+    return n;
+  }
+
+  function updateBlockLimitDisplay(){
+    const el = document.getElementById('blockLimit');
+    if (!el) return;
+    if (!maxBlocks){ el.textContent = ''; el.style.display = 'none'; return; }
+    const used = countAll(model);
+    el.style.display = '';
+    el.textContent = 'Blocks used: ' + used + ' / ' + maxBlocks;
+    el.classList.toggle('limit-reached', used >= maxBlocks);
+  }
+
+  function render(){
+    rootSeqEl.innerHTML = '';
+    rootSeqEl.classList.toggle('empty-hint', model.length === 0);
+    renderSeqInto(rootSeqEl, model);
+    updateBlockLimitDisplay();
+  }
+
+  function renderSeqInto(container, seq){
+    seq.forEach(b => container.appendChild(renderBlockEl(b)));
+  }
+
+  function renderBlockEl(b){
+    const def = defs[b.type];
+    const wrap = document.createElement('div');
+    wrap.className = 'block-wrapper';
+    wrap.dataset.uid = b.uid;
+
+    const el = document.createElement('div');
+    el.className = 'block cat-' + def.category;
+    el.draggable = true;
+
+    const label = document.createElement('span');
+    label.textContent = def.label;
+    el.appendChild(label);
+
+    if (def.hasCount){
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.className = 'block-num';
+      input.min = def.countMin; input.max = def.countMax;
+      input.value = b.count;
+      input.addEventListener('mousedown', e => e.stopPropagation());
+      input.addEventListener('pointerdown', e => e.stopPropagation());
+      input.addEventListener('change', () => {
+        let v = parseInt(input.value, 10);
+        if (isNaN(v)) v = def.countDefault;
+        v = Math.max(def.countMin, Math.min(def.countMax, v));
+        b.count = v; input.value = v;
+        onChange();
+      });
+      el.appendChild(input);
+      const lbl2 = document.createElement('span');
+      lbl2.style.color = 'rgba(0,0,0,.55)'; lbl2.style.fontSize='11px';
+      lbl2.textContent = def.countLabel || '';
+      el.appendChild(lbl2);
+    }
+
+    const rm = document.createElement('button');
+    rm.className = 'block-remove'; rm.textContent = '\u00d7';
+    rm.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeByUid(model, b.uid);
+      render(); onChange();
+    });
+    el.appendChild(rm);
+
+    el.addEventListener('dragstart', (e) => {
+      if (e.target.tagName === 'INPUT') { e.preventDefault(); return; }
+      currentDrag = { source: 'workspace', uid: b.uid };
+      wrap.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', 'wb');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      wrap.classList.remove('dragging');
+      clearGhost();
+      currentDrag = null;
+    });
+
+    wrap.appendChild(el);
+
+    if (def.container){
+      const slot = document.createElement('div');
+      slot.className = 'seq slot';
+      slot.dataset.uid = b.uid;
+      renderSeqInto(slot, b.children);
+      wrap.appendChild(slot);
+    }
+    return wrap;
+  }
+
+  function clearGhost(){
+    document.querySelectorAll('.drop-ghost').forEach(g => g.remove());
+  }
+
+  function computeIndex(zone, clientY){
+    const items = Array.from(zone.children).filter(el =>
+      el.classList.contains('block-wrapper') &&
+      !(currentDrag && currentDrag.source === 'workspace' && el.dataset.uid === currentDrag.uid)
+    );
+    for (let i = 0; i < items.length; i++){
+      const r = items[i].getBoundingClientRect();
+      if (clientY < r.top + r.height/2) return i;
+    }
+    return items.length;
+  }
+
+  function getSeqArrayForZone(zone){
+    if (zone === rootSeqEl) return model;
+    const ownerUid = zone.dataset.uid;
+    const owner = findByUid(model, ownerUid);
+    return owner ? owner.children : null;
+  }
+
+  // palette drag
+  function wirePalette(){
+    paletteListEl.querySelectorAll('.block').forEach(el => {
+      el.addEventListener('dragstart', (e) => {
+        currentDrag = { source: 'palette', defType: el.dataset.type };
+        e.dataTransfer.setData('text/plain', 'pb');
+        e.dataTransfer.effectAllowed = 'copy';
+      });
+      el.addEventListener('dragend', () => { clearGhost(); currentDrag = null; });
+    });
+  }
+  wirePalette();
+
+  return {
+    render,
+    defs,
+    rootSeqEl,
+    maxBlocks,
+    countAll: () => countAll(model),
+    getTree: () => model,
+    getExecTree: () => cloneForExec(model),
+    getSeqArrayForZone,
+    computeIndex,
+    isCycle: (zone, draggedUid) => {
+      const draggedBlock = findByUid(model, draggedUid);
+      if (!draggedBlock) return true;
+      return zone !== rootSeqEl && (zone.dataset.uid === draggedUid || isDescendant(draggedBlock, zone.dataset.uid));
+    },
+    removeUid: (uid) => removeByUid(model, uid),
+    onChange,
+    reset: () => { model.length = 0; render(); }
+  };
+}
+
+function clearGhost(){
+  document.querySelectorAll('.drop-ghost').forEach(g => g.remove());
+}
+
+/* Delegated drag listeners are registered once, and always act on whichever
+   `engine` is currently active so they never pile up across level switches. */
+function wireWorkspaceDragDrop(){
+  const boardRoot = document.getElementById('workspacePanel');
+  boardRoot.addEventListener('dragover', (e) => {
+    const zone = e.target.closest('.seq');
+    if (!zone || !currentDrag || !engine) return;
+    e.preventDefault();
+    document.querySelectorAll('.seq.dragover').forEach(z => z.classList.remove('dragover'));
+    clearGhost();
+    zone.classList.add('dragover');
+    const idx = engine.computeIndex(zone, e.clientY);
+    const ghost = document.createElement('div');
+    ghost.className = 'drop-ghost';
+    const items = Array.from(zone.children).filter(el =>
+      el.classList.contains('block-wrapper') &&
+      !(currentDrag.source === 'workspace' && el.dataset.uid === currentDrag.uid)
+    );
+    if (idx >= items.length) zone.appendChild(ghost);
+    else zone.insertBefore(ghost, items[idx]);
+  });
+  boardRoot.addEventListener('dragleave', (e) => {
+    const zone = e.target.closest('.seq');
+    if (zone) zone.classList.remove('dragover');
+  });
+  boardRoot.addEventListener('drop', (e) => {
+    const zone = e.target.closest('.seq');
+    clearGhost();
+    document.querySelectorAll('.seq.dragover').forEach(z => z.classList.remove('dragover'));
+    if (!zone || !currentDrag || !engine) return;
+    e.preventDefault();
+
+    if (currentDrag.source === 'workspace' && engine.isCycle(zone, currentDrag.uid)) {
+      currentDrag = null;
+      return; // can't drop into itself or its own child
+    }
+
+    const idx = engine.computeIndex(zone, e.clientY);
+
+    if (currentDrag.source === 'palette'){
+      const targetSeq = engine.getSeqArrayForZone(zone);
+      if (!targetSeq) { currentDrag = null; return; }
+      if (engine.maxBlocks && engine.countAll() >= engine.maxBlocks){
+        currentDrag = null;
+        setStatus('Block limit reached (' + engine.maxBlocks + '/' + engine.maxBlocks + '). Remove a block, or use Repeat to combine moves.', 'bad');
+        return;
+      }
+      const nb = newBlock(currentDrag.defType, engine.defs);
+      targetSeq.splice(idx, 0, nb);
+    } else {
+      const moved = engine.removeUid(currentDrag.uid);
+      if (!moved) { currentDrag = null; return; }
+      const targetSeq2 = engine.getSeqArrayForZone(zone);
+      if (!targetSeq2) { currentDrag = null; return; }
+      const finalIdx = Math.min(idx, targetSeq2.length);
+      targetSeq2.splice(finalIdx, 0, moved);
+    }
+    currentDrag = null;
+    engine.render();
+    engine.onChange();
+  });
+}
+
+function buildPalette(defs, order, listEl){
+  listEl.innerHTML = '';
+  order.forEach(type => {
+    const def = defs[type];
+    const el = document.createElement('div');
+    el.className = 'block cat-' + def.category;
+    el.draggable = true;
+    el.dataset.type = type;
+    const label = document.createElement('span');
+    label.textContent = def.label;
+    el.appendChild(label);
+    listEl.appendChild(el);
+  });
+}
+
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+/* =====================================================================
+   LEVEL 1: MAZE
+   ===================================================================== */
+const mazeDefs = {
+  moveForward: { label:'Move forward', category:'action' },
+  turnLeft:    { label:'Turn left', category:'action' },
+  turnRight:   { label:'Turn right', category:'action' },
+  repeat:      { label:'Repeat', category:'loop', container:true, hasCount:true, countDefault:2, countMin:1, countMax:10, countLabel:'times' },
+};
+const mazeOrder = ['moveForward','turnLeft','turnRight','repeat'];
+const MAZE = [
+  [1,1,1,1,0],
+  [1,1,1,1,0],
+  [0,0,0,0,0],
+  [0,1,1,1,1],
+  [0,1,1,1,1],
+];
+const mazeStart = { row:4, col:0, dir:'N' };
+const mazeGoal = { row:0, col:4 };
+
+function mazeOpen(r,c){ return r>=0 && c>=0 && r<MAZE.length && c<MAZE[0].length && MAZE[r][c]===0; }
+
+function simulateMazeTrace(blocks){
+  let { row, col, dir } = mazeStart;
+  const dirs = { N:[-1,0], E:[0,1], S:[1,0], W:[0,-1] };
+  const left = { N:'W', W:'S', S:'E', E:'N' };
+  const right = { N:'E', E:'S', S:'W', W:'N' };
+  const trace = [{row,col,dir}];
+  let steps = 0;
+  function run(seq){
+    for (const b of seq){
+      if (steps > 200) return;
+      if (b.type === 'moveForward'){
+        const [dr,dc] = dirs[dir];
+        const nr=row+dr, nc=col+dc;
+        if (mazeOpen(nr,nc)){ row=nr; col=nc; }
+        trace.push({row,col,dir}); steps++;
+      } else if (b.type === 'turnLeft'){ dir = left[dir]; trace.push({row,col,dir}); steps++; }
+      else if (b.type === 'turnRight'){ dir = right[dir]; trace.push({row,col,dir}); steps++; }
+      else if (b.type === 'repeat'){ for (let i=0;i<b.count;i++) run(b.children); }
+    }
+  }
+  run(blocks);
+  return { trace, success: row===mazeGoal.row && col===mazeGoal.col };
+}
+
+function renderMazeStage(){
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'maze-grid';
+  for (let r=0;r<5;r++){
+    for (let c=0;c<5;c++){
+      const cell = document.createElement('div');
+      cell.className = 'maze-cell' + (MAZE[r][c]===0 ? ' open' : '') + (r===mazeGoal.row && c===mazeGoal.col ? ' goal' : '');
+      cell.dataset.r = r; cell.dataset.c = c;
+      grid.appendChild(cell);
+    }
+  }
+  stage.appendChild(grid);
+  drawRobot(mazeStart);
+}
+function dirArrow(dir){ return {N:'\u2191',E:'\u2192',S:'\u2193',W:'\u2190'}[dir]; }
+function drawRobot(state){
+  document.querySelectorAll('.maze-robot').forEach(e => e.remove());
+  const grid = document.querySelector('.maze-grid');
+  if (!grid) return;
+  const cell = grid.querySelector('.maze-cell[data-r="'+state.row+'"][data-c="'+state.col+'"]');
+  if (!cell) return;
+  const robot = document.createElement('div');
+  robot.className = 'maze-robot';
+  robot.textContent = dirArrow(state.dir);
+  cell.appendChild(robot);
+}
+
+/* =====================================================================
+   LEVEL 2: TIC-TAC-TOE
+   ===================================================================== */
+const tttDefs = {
+  ruleWin:    { label:'If you can win now, take that square', category:'logic' },
+  ruleBlock:  { label:'If the enemy could win next, block it', category:'logic' },
+  ruleCenter: { label:'If the centre is free, take it', category:'logic' },
+  ruleCorner: { label:'If a corner is free, take it', category:'logic' },
+  ruleEdge:   { label:'If an edge is free, take it', category:'logic' },
+  ruleAny:    { label:'Otherwise, take any free square', category:'logic' },
+};
+const tttOrder = ['ruleEdge','ruleCenter','ruleAny','ruleBlock','ruleCorner','ruleWin'];
+const tttLines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function tttWinner(b){ for (const [a,c,d] of tttLines) if (b[a] && b[a]===b[c] && b[a]===b[d]) return b[a]; return null; }
+function tttEmpty(b){ return b.map((v,i)=> v?null:i).filter(i=>i!==null); }
+function tttWinningMove(b, player){
+  for (const i of tttEmpty(b)){ const copy=b.slice(); copy[i]=player; if (tttWinner(copy)===player) return i; }
+  return null;
+}
+function tttChoose(board, rules){
+  for (const r of rules){
+    let cell = null;
+    if (r.type==='ruleWin') cell = tttWinningMove(board,'X');
+    else if (r.type==='ruleBlock') cell = tttWinningMove(board,'O');
+    else if (r.type==='ruleCenter') cell = board[4] ? null : 4;
+    else if (r.type==='ruleCorner'){ const f=[0,2,6,8].find(i=>!board[i]); cell = f===undefined?null:f; }
+    else if (r.type==='ruleEdge'){ const f=[1,3,5,7].find(i=>!board[i]); cell = f===undefined?null:f; }
+    else if (r.type==='ruleAny'){ const ec=tttEmpty(board); cell = ec.length?ec[0]:null; }
+    if (cell !== null) return cell;
+  }
+  return null;
+}
+function tttSimulate(board, rules, isXTurn, path){
+  const w = tttWinner(board);
+  if (w==='O') return { ok:false, path: path.concat([board]) };
+  if (w==='X') return { ok:true, path: path.concat([board]) };
+  if (tttEmpty(board).length===0) return { ok:true, path: path.concat([board]) };
+  if (isXTurn){
+    const mv = tttChoose(board, rules);
+    if (mv===null) return { ok:false, path: path.concat([board]) };
+    const copy = board.slice(); copy[mv]='X';
+    return tttSimulate(copy, rules, false, path.concat([board]));
+  } else {
+    for (const i of tttEmpty(board)){
+      const copy = board.slice(); copy[i]='O';
+      const res = tttSimulate(copy, rules, true, path.concat([board]));
+      if (!res.ok) return res;
+    }
+    return { ok:true, path: path.concat([board]) };
+  }
+}
+
+function renderTttStage(board){
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'ttt-grid';
+  (board || Array(9).fill(null)).forEach(v => {
+    const cell = document.createElement('div');
+    cell.className = 'ttt-cell' + (v==='X' ? ' x' : v==='O' ? ' o' : '');
+    cell.textContent = v || '';
+    grid.appendChild(cell);
+  });
+  stage.appendChild(grid);
+}
+
+/* =====================================================================
+   LEVEL 3: BINARY SEARCH
+   ===================================================================== */
+const searchDefs = {
+  whileSearch: { label:'Repeat while the range is not empty', category:'loop', container:true },
+  ifEqual:     { label:'If the middle contact matches the target', category:'logic', container:true },
+  ifLess:      { label:'If the middle contact is too small', category:'logic', container:true },
+  ifGreater:   { label:'If the middle contact is too big', category:'logic', container:true },
+  stopFound:   { label:'Stop, this is the contact', category:'action' },
+  searchRight: { label:'Search the right half next', category:'action' },
+  searchLeft:  { label:'Search the left half next', category:'action' },
+};
+const searchOrder = ['searchLeft','ifEqual','searchRight','whileSearch','ifGreater','stopFound','ifLess'];
+const searchList = [2,5,9,12,17,23,31,40,52,61,70,88];
+let searchTarget = 31;
+function newSearchTarget(){
+  const presentChance = Math.random() < 0.7;
+  if (presentChance) searchTarget = searchList[Math.floor(Math.random()*searchList.length)];
+  else searchTarget = [1,3,45,99,7,65][Math.floor(Math.random()*6)];
+}
+
+function runSearchTrace(blocks, list, target, maxIter){
+  let low=0, high=list.length-1, mid=null, found=null, stopped=false, iterations=0;
+  const trace = [{ low, high, mid:null }];
+  function runActions(seq){
+    for (const b of seq){
+      if (stopped) return;
+      if (b.type === 'stopFound'){ found=mid; stopped=true; trace.push({ low, high, mid, found:true }); }
+      else if (b.type === 'searchRight'){ low=mid+1; trace.push({ low, high, mid }); }
+      else if (b.type === 'searchLeft'){ high=mid-1; trace.push({ low, high, mid }); }
+    }
+  }
+  function run(seq){
+    for (const b of seq){
+      if (stopped) return;
+      if (b.type === 'whileSearch'){
+        while (low<=high && !stopped && iterations<maxIter){
+          mid = Math.floor((low+high)/2);
+          iterations++;
+          trace.push({ low, high, mid });
+          run(b.children);
+        }
+      } else if (b.type === 'ifEqual'){
+        if (!stopped && list[mid]===target) runActions(b.children);
+      } else if (b.type === 'ifLess'){
+        if (!stopped && list[mid]<target) runActions(b.children);
+      } else if (b.type === 'ifGreater'){
+        if (!stopped && list[mid]>target) runActions(b.children);
+      }
+    }
+  }
+  run(blocks);
+  return { trace, found, iterations };
+}
+
+function renderSearchStage(state){
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  const tgt = document.createElement('div');
+  tgt.className = 'search-target';
+  tgt.innerHTML = 'Looking for <b>' + searchTarget + '</b>';
+  stage.appendChild(tgt);
+  const row = document.createElement('div');
+  row.className = 'search-row';
+  searchList.forEach((v,i) => {
+    const tile = document.createElement('div');
+    let cls = 'search-tile';
+    if (state){
+      if (state.found && i===state.mid) cls += ' found';
+      else if (i===state.mid) cls += ' mid';
+      else if (i===state.low) cls += ' lo';
+      else if (i===state.high) cls += ' hi';
+    }
+    tile.className = cls;
+    tile.textContent = v;
+    if (state && i===state.mid) { const p=document.createElement('div'); p.className='ptr'; p.textContent='mid'; tile.appendChild(p); }
+    else if (state && i===state.low) { const p=document.createElement('div'); p.className='ptr'; p.textContent='low'; tile.appendChild(p); }
+    else if (state && i===state.high) { const p=document.createElement('div'); p.className='ptr'; p.textContent='high'; tile.appendChild(p); }
+    row.appendChild(tile);
+  });
+  stage.appendChild(row);
+}
+
+/* =====================================================================
+   LEVEL 4: SUDOKU
+   ===================================================================== */
+const SUDOKU_PUZZLE = [
+  [5,3,0, 0,7,0, 0,0,0],
+  [6,0,0, 1,9,5, 0,0,0],
+  [0,9,8, 0,0,0, 0,6,0],
+
+  [8,0,0, 0,6,0, 0,0,3],
+  [4,0,0, 8,0,3, 0,0,1],
+  [7,0,0, 0,2,0, 0,0,6],
+
+  [0,6,0, 0,0,0, 2,8,0],
+  [0,0,0, 4,1,9, 0,0,5],
+  [0,0,0, 0,8,0, 0,7,9],
+];
+
+const SUDOKU_SOLUTION = [
+  [5,3,4, 6,7,8, 9,1,2],
+  [6,7,2, 1,9,5, 3,4,8],
+  [1,9,8, 3,4,2, 5,6,7],
+
+  [8,5,9, 7,6,1, 4,2,3],
+  [4,2,6, 8,5,3, 7,9,1],
+  [7,1,3, 9,2,4, 8,5,6],
+
+  [9,6,1, 5,3,7, 2,8,4],
+  [2,8,7, 4,1,9, 6,3,5],
+  [3,4,5, 2,8,6, 1,7,9],
+];
+
+function findSudokuErrors(board){
+  const errors = new Set();
+  const key = (r,c) => r+','+c;
+  for (let r=0;r<9;r++){
+    const seen = {};
+    for (let c=0;c<9;c++){
+      const v = board[r][c]; if (!v) continue;
+      (seen[v] = seen[v] || []).push(c);
+    }
+    Object.values(seen).forEach(cols => { if (cols.length>1) cols.forEach(c => errors.add(key(r,c))); });
+  }
+  for (let c=0;c<9;c++){
+    const seen = {};
+    for (let r=0;r<9;r++){
+      const v = board[r][c]; if (!v) continue;
+      (seen[v] = seen[v] || []).push(r);
+    }
+    Object.values(seen).forEach(rows => { if (rows.length>1) rows.forEach(r => errors.add(key(r,c))); });
+  }
+  for (let br=0;br<3;br++){
+    for (let bc=0;bc<3;bc++){
+      const seen = {};
+      for (let r=br*3;r<br*3+3;r++){
+        for (let c=bc*3;c<bc*3+3;c++){
+          const v = board[r][c]; if (!v) continue;
+          (seen[v] = seen[v] || []).push([r,c]);
+        }
+      }
+      Object.values(seen).forEach(cells => { if (cells.length>1) cells.forEach(([r,c]) => errors.add(key(r,c))); });
+    }
+  }
+  return Array.from(errors).map(k => k.split(',').map(Number));
+}
+
+function renderSudokuLevel(container){
+  container.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'sudoku-wrap';
+
+  const grid = document.createElement('div');
+  grid.className = 'sudoku-grid';
+  const inputs = [];
+
+  for (let r=0;r<9;r++){
+    inputs.push([]);
+    for (let c=0;c<9;c++){
+      const cell = document.createElement('div');
+      cell.className = 'sudoku-cell';
+      if ((c+1)%3===0 && c!==8) cell.classList.add('box-right');
+      if ((r+1)%3===0 && r!==8) cell.classList.add('box-bottom');
+      const given = SUDOKU_PUZZLE[r][c];
+      if (given !== 0){
+        cell.classList.add('given');
+        cell.textContent = given;
+        inputs[r].push(null);
+      } else {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 1;
+        inp.inputMode = 'numeric';
+        inp.addEventListener('input', () => {
+          inp.value = inp.value.replace(/[^1-9]/g, '').slice(0,1);
+          cell.classList.remove('err');
+          const v = parseInt(inp.value, 10);
+          cell.classList.toggle('correct', v === SUDOKU_SOLUTION[r][c]);
+        });
+        cell.appendChild(inp);
+        inputs[r].push(inp);
+      }
+      grid.appendChild(cell);
+    }
+  }
+  wrap.appendChild(grid);
+
+  const actions = document.createElement('div');
+  actions.className = 'workspace-actions';
+  const checkBtn = document.createElement('button');
+  checkBtn.className = 'btn';
+  checkBtn.textContent = 'Check Grid';
+  const clearBtn = document.createElement('button');
+  clearBtn.className = 'btn secondary';
+  clearBtn.textContent = 'Clear my answers';
+  actions.appendChild(checkBtn);
+  actions.appendChild(clearBtn);
+  wrap.appendChild(actions);
+
+  const status = document.createElement('div');
+  status.className = 'status-msg info';
+  wrap.appendChild(status);
+
+  clearBtn.addEventListener('click', () => {
+    inputs.forEach(row => row.forEach(inp => { if (inp) inp.value = ''; }));
+    grid.querySelectorAll('.sudoku-cell').forEach(c => c.classList.remove('err','correct'));
+    status.textContent = '';
+    status.className = 'status-msg info';
+  });
+
+  checkBtn.addEventListener('click', () => {
+    const board = [];
+    let complete = true;
+    for (let r=0;r<9;r++){
+      board.push([]);
+      for (let c=0;c<9;c++){
+        const given = SUDOKU_PUZZLE[r][c];
+        if (given !== 0){ board[r].push(given); }
+        else {
+          const v = parseInt(inputs[r][c].value, 10);
+          if (!v){ complete = false; board[r].push(0); }
+          else board[r].push(v);
+        }
+      }
+    }
+    grid.querySelectorAll('.sudoku-cell').forEach(c => c.classList.remove('err'));
+    const errCells = findSudokuErrors(board);
+    errCells.forEach(([r,c]) => { grid.children[r*9+c].classList.add('err'); });
+
+    if (!complete){
+      status.textContent = 'Fill in every cell before checking.';
+      status.className = 'status-msg bad';
+      return;
+    }
+    if (errCells.length === 0){
+      status.textContent = 'Mission accomplished. The cipher grid is fully cracked.';
+      status.className = 'status-msg ok';
+      finish(true, 'Mission accomplished. The cipher grid is fully cracked.');
+    } else {
+      status.textContent = 'Mission failed. A row, column or box repeats a digit, check the highlighted cells.';
+      status.className = 'status-msg bad';
+      finish(false, 'Mission failed. A row, column or box repeats a digit, check the highlighted cells.');
+    }
+  });
+
+  container.appendChild(wrap);
+}
+
+/* =====================================================================
+   LEVEL 5: LANDMARK CODE
+   ===================================================================== */
+const LANDMARKS = [
+  { name:'Petronas Towers', hint:'Twin skyscrapers that were once the tallest buildings in the world.', answers:['malaysia'] },
+  { name:'Sydney Harbour Bridge', hint:'A steel arch bridge nicknamed "The Coathanger".', answers:['australia'] },
+  { name:'Ostankino Tower', hint:'A broadcasting tower that was once the tallest freestanding structure on Earth.', answers:['russia','russian federation'] },
+  { name:'Bhakra Dam', hint:'One of the highest gravity dams in the world, on the Sutlej River.', answers:['india'] },
+  { name:'Maeslantkering', hint:'A giant storm surge barrier that protects a major port from flooding.', answers:['netherlands','the netherlands','holland'] },
+  { name:'Aswan High Dam', hint:'A major 20th century dam on the river Nile.', answers:['egypt'] },
+];
+const CODE_WORD = 'MARINE';
+
+function renderResearchLevel(container){
+  container.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'research-wrap';
+
+  const list = document.createElement('div');
+  list.className = 'research-list';
+  const letters = new Array(LANDMARKS.length).fill(null);
+
+  const codeRow = document.createElement('div');
+  codeRow.className = 'codeword-row';
+  const codeLabel = document.createElement('div');
+  codeLabel.className = 'codeword-label';
+  codeLabel.textContent = 'Code word';
+  const codeTiles = document.createElement('div');
+  codeTiles.className = 'codeword-tiles';
+  const tileEls = [];
+  for (let i=0;i<LANDMARKS.length;i++){
+    const t = document.createElement('div');
+    t.className = 'code-tile';
+    t.textContent = '?';
+    codeTiles.appendChild(t);
+    tileEls.push(t);
+  }
+  codeRow.appendChild(codeLabel);
+  codeRow.appendChild(codeTiles);
+
+  const status = document.createElement('div');
+  status.className = 'status-msg info';
+
+  function updateCodeword(){
+    let allFound = true;
+    for (let i=0;i<LANDMARKS.length;i++){
+      if (letters[i]){
+        tileEls[i].textContent = letters[i];
+        tileEls[i].classList.add('found');
+      } else {
+        tileEls[i].textContent = '?';
+        tileEls[i].classList.remove('found');
+        allFound = false;
+      }
+    }
+    if (allFound && !progress[activeLevel]){
+      status.textContent = 'Mission accomplished. You cracked the code word: ' + CODE_WORD + '.';
+      status.className = 'status-msg ok';
+      finish(true, 'Mission accomplished. You cracked the code word: ' + CODE_WORD + '.');
+    } else if (!allFound){
+      status.textContent = '';
+      status.className = 'status-msg info';
+    }
+  }
+
+  LANDMARKS.forEach((lm, i) => {
+    const row = document.createElement('div');
+    row.className = 'research-row';
+
+    const num = document.createElement('div');
+    num.className = 'research-num';
+    num.textContent = i+1;
+
+    const info = document.createElement('div');
+    info.className = 'research-info';
+    const title = document.createElement('div');
+    title.className = 'research-name';
+    title.textContent = lm.name;
+    const hint = document.createElement('div');
+    hint.className = 'research-hint';
+    hint.textContent = lm.hint;
+    info.appendChild(title);
+    info.appendChild(hint);
+
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'research-input-wrap';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Country, or just its first letter';
+    input.className = 'research-input';
+    const letterTile = document.createElement('div');
+    letterTile.className = 'research-letter';
+    letterTile.textContent = '?';
+    inputWrap.appendChild(input);
+    inputWrap.appendChild(letterTile);
+
+    input.addEventListener('input', () => {
+      const norm = input.value.trim().toLowerCase();
+      const expectedLetter = CODE_WORD[i].toLowerCase();
+      const isCountryMatch = lm.answers.includes(norm);
+      const isLetterMatch = norm.length===1 && norm===expectedLetter;
+      if (isCountryMatch || isLetterMatch){
+        row.classList.add('correct');
+        letterTile.classList.add('found');
+        letterTile.textContent = CODE_WORD[i];
+        letters[i] = CODE_WORD[i];
+      } else {
+        row.classList.remove('correct');
+        letterTile.classList.remove('found');
+        letterTile.textContent = '?';
+        letters[i] = null;
+      }
+      updateCodeword();
+    });
+
+    row.appendChild(num);
+    row.appendChild(info);
+    row.appendChild(inputWrap);
+    list.appendChild(row);
+  });
+
+  wrap.appendChild(list);
+  wrap.appendChild(codeRow);
+  wrap.appendChild(status);
+  container.appendChild(wrap);
+}
+
+/* =====================================================================
+   LEVEL 6: MORSE CODE
+   ===================================================================== */
+const MORSE_TABLE = {
+  A:'.-', B:'-...', C:'-.-.', D:'-..', E:'.', F:'..-.', G:'--.', H:'....', I:'..', J:'.---',
+  K:'-.-', L:'.-..', M:'--', N:'-.', O:'---', P:'.--.', Q:'--.-', R:'.-.', S:'...', T:'-',
+  U:'..-', V:'...-', W:'.--', X:'-..-', Y:'-.--', Z:'--..'
+};
+function wordToMorse(word){
+  return word.toUpperCase().split('').map(ch => MORSE_TABLE[ch] || '').join(' ');
+}
+const MORSE_WORDS = ['ADMIRAL','NAVY','CONVOY','HARBOUR','OFFICER','RADAR'];
+const MORSE_CODE_WORD = 'ANCHOR';
+
+function renderMorseLevel(container){
+  container.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'research-wrap';
+
+  const tableWrap = document.createElement('div');
+  tableWrap.className = 'morse-table';
+  Object.keys(MORSE_TABLE).forEach(letter => {
+    const d = document.createElement('div');
+    d.innerHTML = '<b>' + letter + '</b>' + MORSE_TABLE[letter];
+    tableWrap.appendChild(d);
+  });
+  wrap.appendChild(tableWrap);
+
+  const list = document.createElement('div');
+  list.className = 'research-list';
+  const letters = new Array(MORSE_WORDS.length).fill(null);
+
+  const codeRow = document.createElement('div');
+  codeRow.className = 'codeword-row';
+  const codeLabel = document.createElement('div');
+  codeLabel.className = 'codeword-label';
+  codeLabel.textContent = 'Code word';
+  const codeTiles = document.createElement('div');
+  codeTiles.className = 'codeword-tiles';
+  const tileEls = [];
+  for (let i=0;i<MORSE_WORDS.length;i++){
+    const t = document.createElement('div');
+    t.className = 'code-tile';
+    t.textContent = '?';
+    codeTiles.appendChild(t);
+    tileEls.push(t);
+  }
+  codeRow.appendChild(codeLabel);
+  codeRow.appendChild(codeTiles);
+
+  const status = document.createElement('div');
+  status.className = 'status-msg info';
+
+  function updateCodeword(){
+    let allFound = true;
+    for (let i=0;i<MORSE_WORDS.length;i++){
+      if (letters[i]){
+        tileEls[i].textContent = letters[i];
+        tileEls[i].classList.add('found');
+      } else {
+        tileEls[i].textContent = '?';
+        tileEls[i].classList.remove('found');
+        allFound = false;
+      }
+    }
+    if (allFound && !progress[activeLevel]){
+      status.textContent = 'Mission accomplished. You read the signal: ' + MORSE_CODE_WORD + '.';
+      status.className = 'status-msg ok';
+      finish(true, 'Mission accomplished. You read the signal: ' + MORSE_CODE_WORD + '.');
+    } else if (!allFound){
+      status.textContent = '';
+      status.className = 'status-msg info';
+    }
+  }
+
+  MORSE_WORDS.forEach((word, i) => {
+    const row = document.createElement('div');
+    row.className = 'research-row';
+
+    const num = document.createElement('div');
+    num.className = 'research-num';
+    num.textContent = i+1;
+
+    const info = document.createElement('div');
+    info.className = 'research-info';
+    const code = document.createElement('div');
+    code.className = 'morse-code';
+    code.textContent = wordToMorse(word);
+    info.appendChild(code);
+
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'research-input-wrap';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Decoded word';
+    input.className = 'research-input';
+    const letterTile = document.createElement('div');
+    letterTile.className = 'research-letter';
+    letterTile.textContent = '?';
+    inputWrap.appendChild(input);
+    inputWrap.appendChild(letterTile);
+
+    input.addEventListener('input', () => {
+      const norm = input.value.trim().toUpperCase();
+      if (norm === word){
+        row.classList.add('correct');
+        letterTile.classList.add('found');
+        letterTile.textContent = MORSE_CODE_WORD[i];
+        letters[i] = MORSE_CODE_WORD[i];
+      } else {
+        row.classList.remove('correct');
+        letterTile.classList.remove('found');
+        letterTile.textContent = '?';
+        letters[i] = null;
+      }
+      updateCodeword();
+    });
+
+    row.appendChild(num);
+    row.appendChild(info);
+    row.appendChild(inputWrap);
+    list.appendChild(row);
+  });
+
+  wrap.appendChild(list);
+  wrap.appendChild(codeRow);
+  wrap.appendChild(status);
+  container.appendChild(wrap);
+}
+
+/* =====================================================================
+   LEVEL 7: CAESAR CIPHER
+   ===================================================================== */
+const CIPHER_PLAINTEXT = 'ALL CCF UNITS STAND TO AT DAWN';
+const CIPHER_SHIFT = 5;
+function caesarShift(str, shift){
+  return str.split('').map(ch => {
+    if (!/[A-Za-z]/.test(ch)) return ch;
+    const isUpper = ch === ch.toUpperCase();
+    const base = 65;
+    const code = ((ch.toUpperCase().charCodeAt(0) - base + shift) % 26 + 26) % 26 + base;
+    const out = String.fromCharCode(code);
+    return isUpper ? out : out.toLowerCase();
+  }).join('');
+}
+function normalizeAnswer(str){
+  return str.toUpperCase().replace(/[^A-Z ]/g,'').replace(/\s+/g,' ').trim();
+}
+
+function renderCipherLevel(container){
+  container.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'cipher-wrap';
+
+  const cipherText = document.createElement('div');
+  cipherText.className = 'cipher-text';
+  cipherText.textContent = caesarShift(CIPHER_PLAINTEXT, CIPHER_SHIFT);
+  wrap.appendChild(cipherText);
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'cipher-input';
+  input.placeholder = 'Type the decoded message';
+  wrap.appendChild(input);
+
+  const actions = document.createElement('div');
+  actions.className = 'cipher-actions';
+  const checkBtn = document.createElement('button');
+  checkBtn.className = 'btn';
+  checkBtn.textContent = 'Check Answer';
+  const hintBtn = document.createElement('button');
+  hintBtn.className = 'btn secondary';
+  hintBtn.textContent = 'Reveal Hint';
+  actions.appendChild(checkBtn);
+  actions.appendChild(hintBtn);
+  wrap.appendChild(actions);
+
+  const hint = document.createElement('div');
+  hint.className = 'cipher-hint';
+  wrap.appendChild(hint);
+
+  const status = document.createElement('div');
+  status.className = 'status-msg info';
+  wrap.appendChild(status);
+
+  hintBtn.addEventListener('click', () => {
+    hint.textContent = 'Hint: every letter was shifted forward by ' + CIPHER_SHIFT + ' places in the alphabet. Shift each letter back by ' + CIPHER_SHIFT + ' to decode it.';
+  });
+
+  checkBtn.addEventListener('click', () => {
+    const ok = normalizeAnswer(input.value) === normalizeAnswer(CIPHER_PLAINTEXT);
+    if (ok){
+      status.textContent = 'Mission accomplished. Message decoded correctly.';
+      status.className = 'status-msg ok';
+      finish(true, 'Mission accomplished. Message decoded correctly.');
+    } else {
+      status.textContent = 'Mission failed. That is not quite the message, try another shift.';
+      status.className = 'status-msg bad';
+      finish(false, 'Mission failed. That is not quite the message, try another shift.');
+    }
+  });
+
+  container.appendChild(wrap);
+}
+
+/* =====================================================================
+   LEVEL 8: NAVIGATION MATHS
+   ===================================================================== */
+const MATHS_QUESTIONS = [
+  { q:'A frigate travels at 24 knots for 3 hours. How far does it travel, in nautical miles?', answer:72, unit:'nautical miles' },
+  { q:'A convoy must cover 150 nautical miles at a speed of 25 knots. How many hours will the journey take?', answer:6, unit:'hours' },
+  { q:'A patrol boat covers 60 nautical miles in 4 hours. What is its speed, in knots?', answer:15, unit:'knots' },
+  { q:'A submarine dives at 12 metres per minute. How many metres has it descended after 7 minutes?', answer:84, unit:'metres' },
+  { q:'A ship burns 3 litres of fuel per nautical mile. How many litres will it burn over a 40 nautical mile patrol?', answer:120, unit:'litres' },
+  { q:'Three ships sail in a straight line, each 200 metres from the next. What is the distance, in metres, from the first ship to the last?', answer:400, unit:'metres' },
+];
+
+function renderMathsLevel(container){
+  container.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'maths-wrap';
+
+  const status = document.createElement('div');
+  status.className = 'status-msg info';
+
+  function checkAllDone(){
+    const allCorrect = rows.every(r => r.correct);
+    if (allCorrect && !progress[activeLevel]){
+      status.textContent = 'Mission accomplished. Every calculation checks out.';
+      status.className = 'status-msg ok';
+      finish(true, 'Mission accomplished. Every calculation checks out.');
+    }
+  }
+
+  const rows = MATHS_QUESTIONS.map((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'maths-row';
+
+    const num = document.createElement('div');
+    num.className = 'research-num';
+    num.textContent = i+1;
+
+    const q = document.createElement('div');
+    q.className = 'maths-q';
+    q.textContent = item.q;
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'maths-input';
+    input.placeholder = item.unit;
+
+    const state = { correct:false };
+
+    input.addEventListener('input', () => {
+      const v = parseFloat(input.value);
+      const ok = !isNaN(v) && v === item.answer;
+      state.correct = ok;
+      row.classList.toggle('correct', ok);
+      checkAllDone();
+    });
+
+    row.appendChild(num);
+    row.appendChild(q);
+    row.appendChild(input);
+    wrap.appendChild(row);
+    return state;
+  });
+
+  wrap.appendChild(status);
+  container.appendChild(wrap);
+}
+
+/* =====================================================================
+   LEVEL 9: STOW THE SHIP'S HOLD (spatial packing puzzle)
+   ===================================================================== */
+const STOW_GRID_N = 6;
+const STOW_BLOCKERS = [[0,5],[1,1],[2,4],[3,0],[3,3],[4,5],[5,2]];
+const STOW_PIECES = [
+  { id:'single',  name:'Single Crate',   color:'#5C7DA6', cells:[[0,0]] },
+  { id:'twin',    name:'Twin Crate',     color:'#3FCB8C', cells:[[0,0],[0,1]] },
+  { id:'long',    name:'Long Crate',     color:'#C9A227', cells:[[0,0],[0,1],[0,2]] },
+  { id:'cornerA', name:'Corner Crate A', color:'#C75450', cells:[[0,0],[1,0],[1,1]] },
+  { id:'cornerB', name:'Corner Crate B', color:'#9B6B9E', cells:[[0,0],[1,0],[1,1]] },
+  { id:'block',   name:'Block Crate',    color:'#8FA3C4', cells:[[0,0],[0,1],[1,0],[1,1]] },
+  { id:'hook',    name:'Hook Crate',     color:'#E8C468', cells:[[0,0],[1,0],[2,0],[2,1]] },
+  { id:'zigzag',  name:'Zigzag Crate',   color:'#7B9E89', cells:[[0,1],[0,2],[1,0],[1,1]] },
+  { id:'flag',    name:'Flag Crate',     color:'#D98A4F', cells:[[0,0],[0,1],[1,0],[1,1],[2,0]] },
+];
+
+function stowNormalize(cells){
+  const minr = Math.min(...cells.map(c => c[0]));
+  const minc = Math.min(...cells.map(c => c[1]));
+  return cells.map(c => [c[0]-minr, c[1]-minc]).sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+}
+function stowKey(cells){ return cells.map(c => c[0]+','+c[1]).join('|'); }
+function stowOrientations(cells){
+  const seen = new Map();
+  for (let flip=0; flip<2; flip++){
+    let cur = flip ? cells.map(c => [c[0], -c[1]]) : cells;
+    for (let r=0; r<4; r++){
+      cur = cur.map(c => [c[1], -c[0]]);
+      const norm = stowNormalize(cur);
+      const key = stowKey(norm);
+      if (!seen.has(key)) seen.set(key, norm);
+    }
+  }
+  return Array.from(seen.values());
+}
+
+let stowState = null;
+
+function initStowState(){
+  const board = Array.from({length:STOW_GRID_N}, () => Array(STOW_GRID_N).fill(null));
+  STOW_BLOCKERS.forEach(([r,c]) => { board[r][c] = 'blocker'; });
+  const pieces = STOW_PIECES.map(p => ({
+    ...p,
+    orientations: stowOrientations(p.cells),
+    orientIndex: 0,
+    placed: false,
+    anchor: null,
+  }));
+  return { board, pieces, selectedId:null };
+}
+
+function stowCellsForPiece(piece, clickedRC){
+  const orient = piece.orientations[piece.orientIndex];
+  const [refR, refC] = orient[0];
+  const [r, c] = clickedRC;
+  return orient.map(([dr,dc]) => [r + (dr-refR), c + (dc-refC)]);
+}
+
+function stowCanPlace(state, piece, clickedRC){
+  const cells = stowCellsForPiece(piece, clickedRC);
+  return cells.every(([r,c]) => r>=0 && r<STOW_GRID_N && c>=0 && c<STOW_GRID_N && state.board[r][c]===null);
+}
+
+function renderStowLevel(container){
+  stowState = initStowState();
+  paintStow(container);
+}
+
+function paintStow(container){
+  container.innerHTML = '';
+  const state = stowState;
+  const wrap = document.createElement('div');
+  wrap.className = 'stow-wrap';
+
+  const boardCol = document.createElement('div');
+  boardCol.className = 'stow-board-col';
+  const boardEl = document.createElement('div');
+  boardEl.className = 'stow-board';
+
+  for (let r=0; r<STOW_GRID_N; r++){
+    for (let c=0; c<STOW_GRID_N; c++){
+      const cell = document.createElement('div');
+      cell.className = 'stow-cell';
+      const v = state.board[r][c];
+      if (v === 'blocker'){
+        cell.classList.add('blocker');
+      } else if (v){
+        const piece = state.pieces.find(p => p.id===v);
+        cell.style.background = piece.color;
+        cell.textContent = piece.name[0];
+      }
+      cell.addEventListener('click', () => onStowCellClick(container, r, c));
+      boardEl.appendChild(cell);
+    }
+  }
+  boardCol.appendChild(boardEl);
+
+  const remaining = state.pieces.filter(p => !p.placed).length;
+  const status = document.createElement('div');
+  status.id = 'stowStatus';
+  status.className = 'status-msg ' + (remaining===0 ? 'ok' : 'info');
+  status.textContent = remaining===0
+    ? 'Mission accomplished. The hold is fully stowed.'
+    : remaining + ' crate' + (remaining===1?'':'s') + ' still to stow.';
+  boardCol.appendChild(status);
+
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'btn secondary';
+  resetBtn.textContent = 'Reset Hold';
+  resetBtn.addEventListener('click', () => renderStowLevel(container));
+  boardCol.appendChild(resetBtn);
+
+  wrap.appendChild(boardCol);
+
+  const tray = document.createElement('div');
+  tray.className = 'stow-tray';
+
+  const hint = document.createElement('div');
+  hint.className = 'stow-hint';
+  hint.textContent = 'Select a crate, use Rotate to turn it, then click a square in the hold to place it. Click a placed crate again to pick it back up.';
+  tray.appendChild(hint);
+
+  const controls = document.createElement('div');
+  controls.className = 'stow-controls';
+  const rotateBtn = document.createElement('button');
+  rotateBtn.className = 'btn secondary';
+  rotateBtn.textContent = 'Rotate';
+  rotateBtn.disabled = !state.selectedId;
+  rotateBtn.addEventListener('click', () => onStowRotate(container));
+  controls.appendChild(rotateBtn);
+  tray.appendChild(controls);
+
+  state.pieces.forEach(piece => {
+    const item = document.createElement('div');
+    item.className = 'stow-piece';
+    if (state.selectedId === piece.id) item.classList.add('selected');
+    if (piece.placed) item.classList.add('placed');
+
+    const preview = document.createElement('div');
+    preview.className = 'stow-piece-preview';
+    const orient = piece.orientations[piece.orientIndex];
+    const maxR = Math.max(...orient.map(c => c[0])) + 1;
+    const maxC = Math.max(...orient.map(c => c[1])) + 1;
+    preview.style.gridTemplateColumns = 'repeat(' + maxC + ', 13px)';
+    preview.style.gridTemplateRows = 'repeat(' + maxR + ', 13px)';
+    for (let r=0; r<maxR; r++){
+      for (let c=0; c<maxC; c++){
+        const sq = document.createElement('div');
+        if (orient.some(cell => cell[0]===r && cell[1]===c)) sq.style.background = piece.color;
+        preview.appendChild(sq);
+      }
+    }
+    item.appendChild(preview);
+
+    const name = document.createElement('div');
+    name.className = 'stow-piece-name';
+    name.textContent = piece.name + (piece.placed ? ' (placed)' : '');
+    item.appendChild(name);
+
+    item.addEventListener('click', () => onStowPieceClick(container, piece.id));
+    tray.appendChild(item);
+  });
+
+  wrap.appendChild(tray);
+  container.appendChild(wrap);
+}
+
+function onStowPieceClick(container, pieceId){
+  const state = stowState;
+  const piece = state.pieces.find(p => p.id===pieceId);
+  if (piece.placed){
+    for (let r=0; r<STOW_GRID_N; r++){
+      for (let c=0; c<STOW_GRID_N; c++){
+        if (state.board[r][c] === piece.id) state.board[r][c] = null;
+      }
+    }
+    piece.placed = false;
+    piece.anchor = null;
+  }
+  state.selectedId = (state.selectedId === pieceId) ? null : pieceId;
+  paintStow(container);
+}
+
+function onStowRotate(container){
+  const state = stowState;
+  if (!state.selectedId) return;
+  const piece = state.pieces.find(p => p.id===state.selectedId);
+  piece.orientIndex = (piece.orientIndex + 1) % piece.orientations.length;
+  paintStow(container);
+}
+
+function onStowCellClick(container, r, c){
+  const state = stowState;
+  if (state.board[r][c] === 'blocker') return;
+
+  if (!state.selectedId){
+    const occupant = state.board[r][c];
+    if (occupant) onStowPieceClick(container, occupant);
+    return;
+  }
+
+  const piece = state.pieces.find(p => p.id===state.selectedId);
+  if (stowCanPlace(state, piece, [r,c])){
+    const cells = stowCellsForPiece(piece, [r,c]);
+    cells.forEach(([rr,cc]) => { state.board[rr][cc] = piece.id; });
+    piece.placed = true;
+    piece.anchor = [r,c];
+    state.selectedId = null;
+    paintStow(container);
+    if (state.pieces.every(p => p.placed)){
+      finish(true, 'Mission accomplished. The hold is fully stowed.');
+    }
+  } else {
+    const status = document.getElementById('stowStatus');
+    if (status){
+      status.textContent = 'That crate will not fit there. Try rotating it or choosing another square.';
+      status.className = 'status-msg bad';
+    }
+  }
+}
+
+/* =====================================================================
+   LEVEL 10: PLOT THE ENGINEERING TIMELINE (research & chronology)
+   ===================================================================== */
+const TIMELINE_ITEMS = [
+  { name:'Eiffel Tower', year:1889 },
+  { name:'Hoover Dam', year:1936 },
+  { name:'Golden Gate Bridge', year:1937 },
+  { name:'Channel Tunnel', year:1994 },
+  { name:'Burj Khalifa', year:2010 },
+];
+let timelineOrder = [];
+
+function renderTimelineLevel(container){
+  timelineOrder = [3, 0, 4, 1, 2];
+  paintTimeline(container);
+}
+
+function paintTimeline(container){
+  container.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'timeline-wrap';
+  const rows = [];
+
+  timelineOrder.forEach((idx, pos) => {
+    const row = document.createElement('div');
+    row.className = 'timeline-row';
+
+    const rank = document.createElement('div');
+    rank.className = 'timeline-rank';
+    rank.textContent = (pos+1) + '.';
+
+    const name = document.createElement('div');
+    name.className = 'timeline-name';
+    name.textContent = TIMELINE_ITEMS[idx].name;
+
+    const moves = document.createElement('div');
+    moves.className = 'timeline-moves';
+    const upBtn = document.createElement('button');
+    upBtn.textContent = '↑';
+    upBtn.disabled = pos===0;
+    upBtn.addEventListener('click', () => {
+      [timelineOrder[pos-1], timelineOrder[pos]] = [timelineOrder[pos], timelineOrder[pos-1]];
+      paintTimeline(container);
+    });
+    const downBtn = document.createElement('button');
+    downBtn.textContent = '↓';
+    downBtn.disabled = pos===timelineOrder.length-1;
+    downBtn.addEventListener('click', () => {
+      [timelineOrder[pos+1], timelineOrder[pos]] = [timelineOrder[pos], timelineOrder[pos+1]];
+      paintTimeline(container);
+    });
+    moves.appendChild(upBtn);
+    moves.appendChild(downBtn);
+
+    row.appendChild(rank);
+    row.appendChild(name);
+    row.appendChild(moves);
+    wrap.appendChild(row);
+    rows.push(row);
+  });
+
+  const status = document.createElement('div');
+  status.className = 'status-msg info';
+
+  function checkOrder(){
+    const isCorrect = timelineOrder.every((idx, pos) =>
+      pos===0 || TIMELINE_ITEMS[timelineOrder[pos-1]].year <= TIMELINE_ITEMS[idx].year
+    );
+    rows.forEach(row => row.classList.toggle('correct', isCorrect));
+    if (isCorrect){
+      status.textContent = 'Mission accomplished. The timeline is in the correct order.';
+      status.className = 'status-msg ok';
+      finish(true, 'Mission accomplished. The timeline is in the correct order.');
+    } else {
+      status.textContent = 'Not quite right yet. Keep reordering and check again.';
+      status.className = 'status-msg bad';
+    }
+  }
+
+  const checkBtn = document.createElement('button');
+  checkBtn.className = 'btn';
+  checkBtn.textContent = 'Check Order';
+  checkBtn.addEventListener('click', checkOrder);
+
+  wrap.appendChild(checkBtn);
+  wrap.appendChild(status);
+  container.appendChild(wrap);
+}
+
+/* =====================================================================
+   LEVEL CONFIG + APP SHELL
+   ===================================================================== */
+const LEVELS = [
+  { id:1, type:'blocks', title:'Chart a Course Through the Maze', kicker:'Sequence & iteration',
+    blurb:'Navigate your vessel from the start to the rendezvous point. You only have 9 blocks to work with, so use Repeat to combine any repeated moves rather than placing them one at a time.',
+    defs: mazeDefs, order: mazeOrder, maxBlocks: 9 },
+  { id:2, type:'blocks', title:'Outmanoeuvre the Enemy Fleet (tic-tac-toe)', kicker:'Selection',
+    blurb:'You command X and always move first. Stack rule blocks in priority order: the first rule that applies on each turn is the one your algorithm follows. Your tactics are tested against every move the enemy could possibly make.',
+    defs: tttDefs, order: tttOrder },
+  { id:3, type:'blocks', title:'Sonar Search (binary search)', kicker:'Iteration + selection, combined',
+    blurb:'The contacts are sorted by range, closest first. Your algorithm must repeat while there is still a range to search: check the middle contact, then act on what you find. If it matches the target, stop, you have found it. If it is too small, search only the right half next. If it is too big, search only the left half next. Drag each action block inside the if block it belongs to.',
+    defs: searchDefs, order: searchOrder },
+  { id:4, type:'sudoku', title:'Crack the Number Cipher (sudoku)', kicker:'Logic & deduction',
+    blurb:'Every row, column and 3 by 3 box must contain the digits 1 to 9 exactly once. Fill in every blank cell, then check the grid to crack the cipher.' },
+  { id:5, type:'research', title:'Crack the Landmark Code (research challenge)', kicker:'Research & decoding',
+    blurb:'Research which country each of these six engineering landmarks is in. In the box next to each one, type either the country name or just its first letter. Get it right and that letter locks into the code word below. Find all six to crack the mission.' },
+  { id:6, type:'morse', title:'Read the Signal Lamp (Morse code)', kicker:'Decoding',
+    blurb:'Each signal below spells out a single word in Morse code. Use the reference table to decode each one and type the word into its box. Get it right and that word\'s first letter locks into the code word below. Decode all six to crack the mission.' },
+  { id:7, type:'cipher', title:'Decrypt the Intercepted Message (Caesar cipher)', kicker:'Encryption & codebreaking',
+    blurb:'This message has been encrypted with a Caesar shift cipher: every letter has been moved forward by the same fixed number of places in the alphabet. Work out the shift and decode the message. Use the hint if your team gets stuck.' },
+  { id:8, type:'maths', title:'Plot the Rendezvous (navigation maths)', kicker:'Navigation maths',
+    blurb:'Work out the answer to each navigation calculation below and type it into its box. You will need: a knot is one nautical mile per hour, distance = speed multiplied by time, time = distance divided by speed, and speed = distance divided by time. Get all six correct to complete the mission.' },
+  { id:9, type:'stow', title:"Stow the Ship's Hold (spatial puzzle)", kicker:'Spatial logic & packing',
+    blurb:'Bulkheads block off some squares in the hold. Select a crate from the list, use Rotate to turn it, then click a square in the hold to place it. Click a placed crate again to pick it back up and reposition it. Fill every remaining square with all nine crates to complete the load.' },
+  { id:10, type:'timeline', title:'Plot the Engineering Timeline (research challenge)', kicker:'Research & chronology',
+    blurb:'Research when each of these five engineering achievements was completed. Use the arrows to put them in order from earliest to most recent, then check your order.' },
+];
+
+const progress = { 1:false, 2:false, 3:false, 4:false, 5:false, 6:false, 7:false, 8:false, 9:false, 10:false };
+let activeLevel = 1;
+let engine = null;
+
+function setStatus(msg, kind){
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg || '';
+  el.className = 'status-msg ' + (kind || 'info');
+}
+
+function renderLevelBar(){
+  const bar = document.getElementById('levelbar');
+  bar.innerHTML = '';
+  LEVELS.forEach(lv => {
+    const b = document.createElement('button');
+    b.className = 'levelbtn' + (lv.id===activeLevel ? ' active' : '') + (progress[lv.id] ? ' done' : '');
+    b.innerHTML = '<span class="num">'+lv.id+'</span><span>'+lv.title+'</span><span class="check">\u2713</span>';
+    b.addEventListener('click', () => loadLevel(lv.id));
+    bar.appendChild(b);
+  });
+}
+
+function renderIntro(lv){
+  const el = document.getElementById('levelIntro');
+  el.innerHTML = '<div class="kicker">'+lv.kicker+'</div><h2>'+lv.title+'</h2><p>'+lv.blurb+'</p>';
+}
+
+function loadLevel(id){
+  activeLevel = id;
+  const lv = LEVELS.find(l => l.id===id);
+  renderLevelBar();
+  renderIntro(lv);
+  document.getElementById('workspacePanel').classList.remove('success','fail');
+  setStatus('', 'info');
+
+  const boardEl = document.getElementById('board');
+  const specialEl = document.getElementById('specialStage');
+
+  if (lv.type === 'blocks'){
+    boardEl.style.display = '';
+    specialEl.style.display = 'none';
+    specialEl.innerHTML = '';
+
+    buildPalette(lv.defs, lv.order, document.getElementById('paletteList'));
+    const rootSeqEl = document.getElementById('rootSeq');
+    engine = makeWorkspaceEngine(lv.defs, rootSeqEl, document.getElementById('paletteList'), () => {
+      document.getElementById('workspacePanel').classList.remove('success','fail');
+    }, lv.maxBlocks);
+    engine.render();
+
+    if (id===1) renderMazeStage();
+    if (id===2) renderTttStage(Array(9).fill(null));
+    if (id===3){ newSearchTarget(); renderSearchStage(null); }
+  } else {
+    boardEl.style.display = 'none';
+    specialEl.style.display = '';
+    engine = null;
+    if (lv.type === 'sudoku') renderSudokuLevel(specialEl);
+    if (lv.type === 'research') renderResearchLevel(specialEl);
+    if (lv.type === 'morse') renderMorseLevel(specialEl);
+    if (lv.type === 'cipher') renderCipherLevel(specialEl);
+    if (lv.type === 'maths') renderMathsLevel(specialEl);
+    if (lv.type === 'stow') renderStowLevel(specialEl);
+    if (lv.type === 'timeline') renderTimelineLevel(specialEl);
+  }
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!engine) return;
+  engine.reset();
+  loadStageOnly(activeLevel);
+  document.getElementById('workspacePanel').classList.remove('success','fail');
+  setStatus('', 'info');
+});
+function loadStageOnly(id){
+  if (id===1) renderMazeStage();
+  if (id===2) renderTttStage(Array(9).fill(null));
+  if (id===3){ newSearchTarget(); renderSearchStage(null); }
+}
+
+document.getElementById('runBtn').addEventListener('click', async () => {
+  if (!engine) return;
+  const tree = engine.getExecTree();
+  const panel = document.getElementById('workspacePanel');
+  panel.classList.remove('success','fail');
+  document.getElementById('runBtn').disabled = true;
+  setStatus('Running\u2026', 'info');
+
+  if (activeLevel===1) await runMaze(tree);
+  else if (activeLevel===2) await runTtt(tree);
+  else if (activeLevel===3) await runSearch(tree);
+
+  document.getElementById('runBtn').disabled = false;
+});
+
+async function runMaze(tree){
+  const { trace, success } = simulateMazeTrace(tree);
+  for (const frame of trace){ drawRobot(frame); await sleep(280); }
+  finish(success, success ? 'Mission accomplished. Your vessel reached the rendezvous point.' : 'Mission failed. The vessel did not reach the rendezvous point. Check your turns and repeat counts.');
+}
+
+async function runTtt(tree){
+  const result = tttSimulate(Array(9).fill(null), tree, true, []);
+  for (const board of result.path){ renderTttStage(board); await sleep(450); }
+  finish(result.ok, result.ok
+    ? 'Mission accomplished. Your tactics never lose, however the enemy plays.'
+    : 'Mission failed. There is at least one way for the enemy to win against this rule order.');
+}
+
+async function runSearch(tree){
+  const presentTargets = searchList.slice();
+  const testCases = presentTargets.concat([999, 1]);
+  const maxAllowed = Math.ceil(Math.log2(searchList.length)) + 1;
+  let failingCase = null;
+  for (const t of testCases){
+    const { found, iterations } = runSearchTrace(tree, searchList, t, 50);
+    const shouldFind = searchList.includes(t);
+    const correctOutcome = shouldFind ? (found === searchList.indexOf(t)) : (found === null);
+    if (!correctOutcome || iterations > maxAllowed){ failingCase = t; break; }
+  }
+  const demoTarget = failingCase !== undefined && failingCase !== null ? failingCase : searchTarget;
+  searchTarget = demoTarget;
+  const { trace } = runSearchTrace(tree, searchList, demoTarget, 50);
+  for (const frame of trace){ renderSearchStage(frame); await sleep(380); }
+  const ok = !failingCase;
+  finish(ok, ok ? 'Mission accomplished. Contact located correctly and efficiently for every position tested, including when it was out of range.' : 'Mission failed. Check your block order, or your search may be missing a stopping condition.');
+}
+
+function launchConfetti(){
+  const layer = document.getElementById('confettiLayer');
+  const colors = ['#C9A227','#E8C468','#5C7DA6','#A8434A','#3FCB8C','#EDE6D6'];
+  const count = 90;
+  for (let i = 0; i < count; i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    const size = 6 + Math.random() * 6;
+    const duration = 2.4 + Math.random() * 1.6;
+    const delay = Math.random() * 0.5;
+    piece.style.left = (Math.random() * 100) + 'vw';
+    piece.style.width = size + 'px';
+    piece.style.height = (size * 1.4) + 'px';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+    piece.style.animationDuration = duration + 's';
+    piece.style.animationDelay = delay + 's';
+    layer.appendChild(piece);
+    setTimeout(() => piece.remove(), (duration + delay) * 1000 + 200);
+  }
+}
+
+function showSuccessPopup(){
+  const idx = LEVELS.findIndex(l => l.id === activeLevel);
+  const next = LEVELS[idx + 1];
+  const msgEl = document.getElementById('popupMsg');
+  const btn = document.getElementById('popupNextBtn');
+  if (next){
+    msgEl.textContent = 'Mission complete. You earned a point for your house!';
+    btn.textContent = 'Proceed to next mission';
+    btn.onclick = () => { hideSuccessPopup(); loadLevel(next.id); };
+  } else {
+    msgEl.textContent = "Mission complete. You earned a point for your house! You've completed every mission. Victory for your house!";
+    btn.textContent = 'Return to Mission 1';
+    btn.onclick = () => { hideSuccessPopup(); loadLevel(1); };
+  }
+  document.getElementById('successPopup').classList.add('show');
+}
+function hideSuccessPopup(){
+  document.getElementById('successPopup').classList.remove('show');
+}
+document.getElementById('popupClose').addEventListener('click', hideSuccessPopup);
+document.getElementById('successPopup').addEventListener('click', (e) => {
+  if (e.target.id === 'successPopup') hideSuccessPopup();
+});
+
+function finish(success, message){
+  const panel = document.getElementById('workspacePanel');
+  panel.classList.add(success ? 'success' : 'fail');
+  setStatus(message, success ? 'ok' : 'bad');
+  if (success){
+    progress[activeLevel] = true;
+    renderLevelBar();
+    launchConfetti();
+    showSuccessPopup();
+  }
+}
+
+let missionTimeRemaining = 20 * 60;
+let missionTimerInterval = null;
+
+function updateMissionTimerDisplay(){
+  const m = Math.floor(missionTimeRemaining / 60);
+  const s = missionTimeRemaining % 60;
+  document.getElementById('timerValue').textContent =
+    String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  document.getElementById('missionTimer').classList.toggle('low', missionTimeRemaining <= 60);
+}
+
+function startMissionTimer(){
+  missionTimeRemaining = 20 * 60;
+  document.getElementById('missionTimer').style.display = 'flex';
+  updateMissionTimerDisplay();
+  if (missionTimerInterval) clearInterval(missionTimerInterval);
+  missionTimerInterval = setInterval(() => {
+    missionTimeRemaining--;
+    updateMissionTimerDisplay();
+    if (missionTimeRemaining <= 0){
+      clearInterval(missionTimerInterval);
+      missionTimerInterval = null;
+      document.getElementById('timerValue').textContent = "Time's up";
+    }
+  }, 1000);
+}
+
+document.getElementById('splashBtn').addEventListener('click', () => {
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('appContent').style.display = 'block';
+  startMissionTimer();
+});
+
+wireWorkspaceDragDrop();
+loadLevel(1);
+</script>
+</body>
+</html>
